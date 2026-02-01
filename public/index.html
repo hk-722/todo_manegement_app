@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>to do管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        /* ダークモード（デフォルト） */
+        body {
+            --bg-dark: #0f0f0f;
+            --bg-card: #1a1a1a;
+            --bg-hover: #242424;
+            --border: #2a2a2a;
+            --text-primary: #ffffff;
+            --text-secondary: #a1a1aa;
+            --input-bg: #1a1a1a;
+        }
+
+        /* ライトモード */
+        body.light-mode {
+            --bg-dark: #ffffff;
+            --bg-card: #f9fafb;
+            --bg-hover: #f3f4f6;
+            --border: #e5e7eb;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --input-bg: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* テーマ切り替えボタン */
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1001;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 24px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* ログイン画面 */
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .login-box {
+            background: var(--bg-card);
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .login-box h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .login-box p {
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+
+        .form-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .form-tab {
+            flex: 1;
+            padding: 10px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .form-tab.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+            min-width: auto;
+            width: auto;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 24px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-hover);
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        .btn-full-width {
+            width: 100%;
+        }
+
+        .error-message {
+            background: var(--danger);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .success-message {
+            background: var(--success);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        /* メインアプリ */
+        .app-container {
+            display: none;
+        }
+
+        .app-container.active {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+        }
+
+        /* サイドバー */
+        .sidebar {
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            margin-bottom: 40px;
+        }
+
+        .sidebar-header h2 {
+            font-size: 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .user-info {
+            margin-top: 10px;
+            padding: 12px;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .nav-menu {
+            list-style: none;
+            flex: 1;
+        }
+
+        .nav-item {
+            margin-bottom: 8px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-link:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .nav-link.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-icon {
+            font-size: 20px;
+        }
+
+        .logout-btn {
+            margin-top: auto;
+            padding: 12px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .logout-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* メインコンテンツ */
+        .main-content {
+            padding: 40px;
+            overflow-y: auto;
+            max-height: 100vh;
+        }
+
+        .content-header {
+            margin-bottom: 30px;
+        }
+
+        .content-header h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .content-header p {
+            color: var(--text-secondary);
+        }
+
+        /* タブコンテンツ */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* タスク管理 */
+        .task-actions {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* フィルター */
+        .filter-section {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border: 1px solid var(--border);
+        }
+
+        .filter-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filter-group label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        /* モーダル */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            padding: 40px;
+            border-radius: 16px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .modal-header h2 {
+            font-size: 24px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 28px;
+            cursor: pointer;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+        }
+
+        /* タスク一覧 */
+        .task-list {
+            display: grid;
+            gap: 16px;
+        }
+
+        .task-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .task-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .task-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 12px;
+        }
+
+        .task-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .task-badges {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .task-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-category {
+            background: var(--primary);
+            color: white;
+        }
+
+        .badge-status {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .badge-status.status-not-started {
+            background: #6b7280;
+        }
+
+        .badge-status.status-in-progress {
+            background: #3b82f6;
+        }
+
+        .badge-status.status-completed {
+            background: var(--success);
+        }
+
+        .badge-status.status-on-hold {
+            background: var(--warning);
+        }
+
+        .task-meta {
+            display: flex;
+            gap: 20px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .task-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .task-actions-btn {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-icon {
+            padding: 8px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        .btn-icon:hover {
+            color: var(--text-primary);
+            border-color: var(--primary);
+        }
+
+        /* カレンダー */
+        .calendar-container {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 30px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .calendar-nav {
+            display: flex;
+            gap: 12px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            padding: 12px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            padding: 8px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            min-height: 80px;
+        }
+
+        .calendar-day:hover {
+            border-color: var(--primary);
+            background: var(--bg-hover);
+        }
+
+        .calendar-day.today {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .calendar-day-number {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .calendar-task-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--primary);
+            border-radius: 50%;
+            margin: 2px;
+            display: inline-block;
+        }
+
+        .attendance-indicator {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            font-size: 16px;
+        }
+
+        /* 日詳細モーダル */
+        .day-detail-content {
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .day-detail-section {
+            margin-bottom: 30px;
+        }
+
+        .day-detail-section h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .task-list-compact {
+            display: grid;
+            gap: 10px;
+        }
+
+        .task-item-compact {
+            background: var(--bg-dark);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .task-item-compact h4 {
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .task-item-compact p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* 勤怠管理 */
+        .attendance-form {
+            background: var(--bg-dark);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .work-type-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .work-type-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid var(--border);
+            background: var(--bg-card);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .work-type-btn.active {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: white;
+        }
+
+        .work-entry {
+            background: var(--bg-card);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .work-entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .time-inputs {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .time-input {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--input-bg);
+            color: var(--text-primary);
+        }
+
+        .add-work-entry-btn {
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed var(--border);
+            background: transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .add-work-entry-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        /* アラート */
+        .alert-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .alert-item {
+            background: var(--bg-card);
+            border-left: 4px solid var(--warning);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .alert-item.urgent {
+            border-left-color: var(--danger);
+        }
+
+        .alert-info h3 {
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .alert-info p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* メモ */
+        .memo-container {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 30px;
+        }
+
+        .memo-editor {
+            width: 100%;
+            min-height: 400px;
+            padding: 20px;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 16px;
+            font-family: inherit;
+            line-height: 1.8;
+            resize: vertical;
+        }
+
+        .memo-editor:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .memo-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        /* テンプレート選択 */
+        .template-list {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .template-item {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            transition: all 0.3s;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+        }
+
+        .template-item:hover {
+            border-color: var(--primary);
+            background: var(--bg-hover);
+        }
+
+        .template-item-content {
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .template-item h4 {
+            margin-bottom: 4px;
+        }
+
+        .template-item p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        /* カテゴリ管理 */
+        .category-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .category-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        .category-item span {
+            flex: 1;
+        }
+
+        .category-item button {
+            padding: 4px 8px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .add-category-form {
+            display: flex;
+            gap: 10px;
+        }
+
+        .add-category-form input {
+            flex: 1;
+        }
+
+        /* レスポンシブ */
+        @media (max-width: 768px) {
+            .app-container.active {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: none;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .form-row, .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .calendar-grid {
+                gap: 4px;
+            }
+
+            .calendar-day {
+                min-height: 60px;
+                padding: 4px;
+            }
+
+            .theme-toggle {
+                top: 10px;
+                right: 10px;
+                width: 45px;
+                height: 45px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ログイン/登録画面 -->
+    <div class="login-container" id="loginContainer">
+        <button class="theme-toggle" id="themeToggleLogin" title="テーマ切り替え">🌙</button>
+        <div class="login-box">
+            <h1>to do管理</h1>
+            <p>タスク管理システム</p>
+
+            <div class="form-tabs">
+                <div class="form-tab active" onclick="app.switchAuthTab('login')">ログイン</div>
+                <div class="form-tab" onclick="app.switchAuthTab('register')">新規登録</div>
+            </div>
+
+            <div id="errorMessage"></div>
+            <div id="successMessage"></div>
+
+            <!-- ログインフォーム -->
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>ユーザー名</label>
+                    <input type="text" id="loginUsername" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>パスワード</label>
+                    <input type="password" id="loginPassword" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-primary btn-full-width" id="loginBtn">ログイン</button>
+            </form>
+
+            <!-- 登録フォーム -->
+            <form id="registerForm" style="display: none;">
+                <div class="form-group">
+                    <label>ユーザー名（3文字以上、重複不可）</label>
+                    <input type="text" id="registerUsername" required autocomplete="off" minlength="3">
+                </div>
+                <div class="form-group">
+                    <label>パスワード（8文字以上、英字と数字を含む）</label>
+                    <input type="password" id="registerPassword" required autocomplete="off" minlength="8">
+                </div>
+                <div class="form-group">
+                    <label>パスワード確認</label>
+                    <input type="password" id="registerPasswordConfirm" required autocomplete="off" minlength="8">
+                </div>
+                <button type="submit" class="btn btn-primary btn-full-width" id="registerBtn">登録</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- メインアプリ -->
+    <div class="app-container" id="appContainer">
+        <button class="theme-toggle" id="themeToggleApp" title="テーマ切り替え">🌙</button>
+
+        <!-- サイドバー -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>to do管理</h2>
+                <div class="user-info" id="userInfo">
+                    ログイン中: <span id="currentUser"></span>
+                </div>
+            </div>
+
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a class="nav-link active" data-tab="tasks">
+                        <span class="nav-icon">📋</span>
+                        <span>タスク管理</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-tab="calendar">
+                        <span class="nav-icon">📅</span>
+                        <span>カレンダー</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-tab="alerts">
+                        <span class="nav-icon">🔔</span>
+                        <span>アラート</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-tab="memo">
+                        <span class="nav-icon">📝</span>
+                        <span>フリーメモ</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-tab="categories">
+                        <span class="nav-icon">🏷️</span>
+                        <span>カテゴリ管理</span>
+                    </a>
+                </li>
+            </ul>
+
+            <button class="logout-btn" id="logoutBtn">ログアウト</button>
+        </aside>
+
+        <!-- メインコンテンツ -->
+        <main class="main-content">
+            <!-- タスク管理タブ -->
+            <div class="tab-content active" id="tasksTab">
+                <div class="content-header">
+                    <h1>タスク管理</h1>
+                    <p>プロジェクトとタスクを効率的に管理</p>
+                </div>
+
+                <div class="task-actions">
+                    <button class="btn btn-primary" id="newTaskBtn">
+                        ➕ 新規タスク作成
+                    </button>
+                    <button class="btn btn-secondary" id="templateBtn">
+                        📄 テンプレートから作成
+                    </button>
+                    <button class="btn btn-secondary" id="exportTasksExcel">
+                        📊 タスクをExcel出力
+                    </button>
+                </div>
+
+                <!-- フィルターセクション -->
+                <div class="filter-section">
+                    <div class="filter-title">🔍 フィルター</div>
+                    <div class="filter-grid">
+                        <div class="filter-group">
+                            <label>タスク分類</label>
+                            <select id="filterCategory">
+                                <option value="">すべて</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>優先度</label>
+                            <select id="filterPriority">
+                                <option value="">すべて</option>
+                                <option value="低">低</option>
+                                <option value="中">中</option>
+                                <option value="高">高</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>進行状況</label>
+                            <select id="filterStatus">
+                                <option value="">すべて</option>
+                                <option value="未着手">未着手</option>
+                                <option value="進行中">進行中</option>
+                                <option value="完了">完了</option>
+                                <option value="保留">保留</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>期日</label>
+                            <select id="filterDueDate">
+                                <option value="">すべて</option>
+                                <option value="today">今日</option>
+                                <option value="week">今週</option>
+                                <option value="month">今月</option>
+                                <option value="overdue">期限超過</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="filter-buttons">
+                        <button class="btn btn-primary btn-small" id="applyFilter">適用</button>
+                        <button class="btn btn-secondary btn-small" id="clearFilter">クリア</button>
+                    </div>
+                </div>
+
+                <div class="task-list" id="taskList">
+                    <div class="loading">データを読み込んでいます...</div>
+                </div>
+            </div>
+
+            <!-- カレンダータブ -->
+            <div class="tab-content" id="calendarTab">
+                <div class="content-header">
+                    <h1>カレンダー</h1>
+                    <p>タスクと勤怠を確認</p>
+                </div>
+
+                <div class="export-buttons">
+                    <button class="btn btn-secondary btn-small" id="exportCalendarExcel">
+                        📊 カレンダーをExcel出力
+                    </button>
+                </div>
+
+                <div class="calendar-container">
+                    <div class="calendar-header">
+                        <h2 id="calendarMonth">2026年1月</h2>
+                        <div class="calendar-nav">
+                            <button class="btn btn-secondary btn-small" id="prevMonth">◀ 前月</button>
+                            <button class="btn btn-secondary btn-small" id="nextMonth">次月 ▶</button>
+                        </div>
+                    </div>
+                    <div class="calendar-grid" id="calendarGrid"></div>
+                </div>
+            </div>
+
+            <!-- アラートタブ -->
+            <div class="tab-content" id="alertsTab">
+                <div class="content-header">
+                    <h1>アラート</h1>
+                    <p>期日が近いタスクを確認</p>
+                </div>
+
+                <div class="alert-list" id="alertList"></div>
+            </div>
+
+            <!-- フリーメモタブ -->
+            <div class="tab-content" id="memoTab">
+                <div class="content-header">
+                    <h1>フリーメモ</h1>
+                    <p>自由にメモを記録</p>
+                </div>
+
+                <div class="memo-container">
+                    <textarea class="memo-editor" id="memoEditor" placeholder="ここにメモを入力..."></textarea>
+                    <div class="memo-actions">
+                        <button class="btn btn-primary" id="saveMemoBtn">💾 保存</button>
+                        <button class="btn btn-secondary" id="clearMemoBtn">🗑️ クリア</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- カテゴリ管理タブ -->
+            <div class="tab-content" id="categoriesTab">
+                <div class="content-header">
+                    <h1>カテゴリ管理</h1>
+                    <p>タスク分類のカテゴリを管理</p>
+                </div>
+
+                <div class="memo-container">
+                    <div class="category-list" id="categoryList"></div>
+                    <div class="add-category-form">
+                        <input type="text" id="newCategoryInput" placeholder="新しいカテゴリ名" class="form-group input">
+                        <button class="btn btn-primary" id="addCategoryBtn">追加</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- タスク作成/編集モーダル -->
+    <div class="modal" id="taskModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">新規タスク作成</h2>
+                <button class="close-btn" id="closeModal">&times;</button>
+            </div>
+
+            <form id="taskForm">
+                <div class="form-group">
+                    <label>タスク名 *</label>
+                    <input type="text" id="taskName" required placeholder="タスク名を入力">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>タスク分類 *</label>
+                        <select id="taskCategory" required>
+                            <option value="">選択してください</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>優先度</label>
+                        <select id="taskPriority">
+                            <option value="低">低</option>
+                            <option value="中" selected>中</option>
+                            <option value="高">高</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>進行状況</label>
+                        <select id="taskStatus">
+                            <option value="未着手" selected>未着手</option>
+                            <option value="進行中">進行中</option>
+                            <option value="完了">完了</option>
+                            <option value="保留">保留</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>登録日</label>
+                        <input type="date" id="taskCreatedDate" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>期日 *</label>
+                    <input type="date" id="taskDueDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label>説明・メモ</label>
+                    <textarea id="taskDescription" placeholder="タスクの詳細を入力"></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelTaskBtn">キャンセル</button>
+                    <button type="submit" class="btn btn-primary" id="saveTaskBtn">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- テンプレート選択モーダル -->
+    <div class="modal" id="templateModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>過去のタスクから選択</h2>
+                <button class="close-btn" id="closeTemplateModal">&times;</button>
+            </div>
+
+            <div class="template-list" id="templateList"></div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" id="cancelTemplateBtn">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 日詳細モーダル -->
+    <div class="modal" id="dayDetailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="dayDetailTitle">2026年1月1日</h2>
+                <button class="close-btn" id="closeDayDetailModal">&times;</button>
+            </div>
+
+            <div class="day-detail-content">
+                <!-- タスク一覧 -->
+                <div class="day-detail-section">
+                    <h3>📋 タスク</h3>
+                    <div class="task-list-compact" id="dayTasks"></div>
+                </div>
+
+                <!-- 勤怠管理 -->
+                <div class="day-detail-section">
+                    <h3>🕐 勤怠管理</h3>
+                    <div class="attendance-form">
+                        <div class="work-type-selector">
+                            <button class="work-type-btn" data-type="出勤">🏢 出勤</button>
+                            <button class="work-type-btn" data-type="テレワーク">🏠 テレワーク</button>
+                            <button class="work-type-btn" data-type="休暇">🌴 休暇</button>
+                        </div>
+                        
+                        <div id="workEntriesContainer"></div>
+                        
+                        <button class="add-work-entry-btn" id="addWorkEntryBtn">
+                            ➕ 稼働内容を追加
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" id="cancelDayDetailBtn">キャンセル</button>
+                <button type="button" class="btn btn-primary" id="saveDayDetailBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
